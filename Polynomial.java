@@ -1,55 +1,270 @@
-class Polynomial {
-	double[] coefficients; 
-	
-	public Polynomial(double[] coefficients) {
-		this.coefficients = new double[coefficients.length];
-		for (int i=0; i<coefficients.length; i++) {
-			this.coefficients[i] = coefficients[i];
-		}
-	}
-	
-	public Polynomial() {
-		this.coefficients = new double[1];
-		this.coefficients[0] = 0;
-	}
-	
-	public Polynomial add(Polynomial p) {
-		int length = 0;
-		if (this.coefficients.length > p.coefficients.length)
-		{
-			length = this.coefficients.length;
-		} else {
-			length = p.coefficients.length;
-		}
-		
-		Polynomial result = new Polynomial(new double [length]);
-		for(int i=0; i<length; i++) {
-			if (i < this.coefficients.length) {
-				result.coefficients[i] += this.coefficients[i];
-			}
-			if (i < p.coefficients.length) {
-				result.coefficients[i] += p.coefficients[i];
-			}
-		}
-		return result;
-	}
-	
-	public double evaluate(double x) {
-		double result = 0;
-		for(int i=0; i<this.coefficients.length; i++) {
-			result += this.coefficients[i] * Math.pow(x, i);
-		}
-		return result;
-	}
-	
-	public boolean hasRoot(double x) {
-		
-		double value = this.evaluate(x);
-		if (value == 0) {
-			return true;
-		} else {
-			return false;
-		}
-	}
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.FileNotFoundException;
+import java.util.Scanner;
+
+
+public class Polynomial{
+    double[] coefficient;
+    int[] exponents;
+
+    public Polynomial() {
+        coefficient = new double[0];
+        exponents = new int[0];
+    }
+
+    public Polynomial(double[] input, int[] exponentInput) {
+        coefficient = new double[input.length];
+        exponents = new int[input.length];
+
+        for (int i = 0; i < input.length; i++) {
+            coefficient[i] = input[i];
+            exponents[i] = exponentInput[i];
+        }
+    }
+    
+    public Polynomial(File file) throws FileNotFoundException {
+        Scanner scanner = new Scanner(file);
+        String line = scanner.nextLine();
+        scanner.close();
+
+        Polynomial parsed = parsePolynomial(line);
+        this.coefficient = parsed.coefficient;
+        this.exponents = parsed.exponents;
+    }
+
+    private static Polynomial parsePolynomial(String line) {
+        line = line.replace("-", "+-");
+
+        if (line.startsWith("+")) {
+            line = line.substring(1);
+        }
+
+        String[] terms = line.split("\\+");
+
+        double[] tempCoeff = new double[terms.length];
+        int[] tempExp = new int[terms.length];
+
+        for (int i = 0; i < terms.length; i++) {
+            String term = terms[i];
+
+            if (term.contains("x")) {
+                String[] parts = term.split("x");
+
+                if (parts[0].equals("")) {
+                    tempCoeff[i] = 1;
+                } else if (parts[0].equals("-")) {
+                    tempCoeff[i] = -1;
+                } else {
+                    tempCoeff[i] = Double.parseDouble(parts[0]);
+                }
+
+                if (parts.length > 1 && !parts[1].equals("")) {
+                    tempExp[i] = Integer.parseInt(parts[1]);
+                } else {
+                    tempExp[i] = 1;
+                }
+            } else {
+                tempCoeff[i] = Double.parseDouble(term);
+                tempExp[i] = 0;
+            }
+        }
+
+        return new Polynomial(tempCoeff, tempExp);
+    }
+    
+    class Combine 
+    {
+        int exp;
+        double coef;
+
+        Combine(int a, double b)
+        {
+            this.exp = a;
+            this.coef = b;
+        }
+    }
+
+    public Polynomial add(Polynomial input)
+    {
+
+        ArrayList<Combine> adding = new ArrayList<>();
+        for(int i=0; i<this.coefficient.length; i++)
+        {
+            adding.add(new Combine(this.exponents[i], this.coefficient[i]));
+        }
+        for(int i=0; i<input.coefficient.length; i++)
+        {
+            adding.add(new Combine(input.exponents[i], input.coefficient[i]));
+        }
+
+        Collections.sort(adding, Comparator.comparingInt(c -> c.exp));
+
+
+        ArrayList<Combine> mergedPoly = new ArrayList<>();
+        int n=0;
+        if (adding.size() == 0) {
+            return new Polynomial();
+        }
+        int currentExp = adding.get(n).exp;
+        double calculateCoeff = adding.get(n).coef;
+        while(n<adding.size())
+        {
+            currentExp = adding.get(n).exp;
+            calculateCoeff = adding.get(n).coef;
+            n++;
+            while((n<adding.size()) && (currentExp == adding.get(n).exp))
+            {
+                calculateCoeff += adding.get(n).coef;
+                n++;
+            }
+
+            if (calculateCoeff != 0) {
+                mergedPoly.add(new Combine(currentExp, calculateCoeff));
+            }
+        }
+
+        double[] finalCoeff = new double[mergedPoly.size()];
+        int[] finalExp = new int[mergedPoly.size()];
+        for (int i=0; i<mergedPoly.size(); i++)
+        {
+            finalCoeff[i] = mergedPoly.get(i).coef;
+            finalExp[i] = mergedPoly.get(i).exp;
+        }
+
+        return new Polynomial(finalCoeff, finalExp);
+    }
+
+    public double evaluate(double input)
+    {
+        double calculate = 0;
+        for (int i=0; i<this.coefficient.length; i++)
+        {
+            calculate += this.coefficient[i] * Math.pow(input, this.exponents[i]);
+        }
+        return calculate;
+    }
+
+    public boolean hasRoot(double input)
+    {
+        double result = evaluate(input);
+        if (result == 0)
+        {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public Polynomial multiply(Polynomial input)
+    {
+        int maximumLength = this.coefficient.length * input.coefficient.length;
+        int index = 0;
+        double[] newCoefficient = new double[maximumLength];
+        int[] newExponent = new int[maximumLength];
+        for (int i=0; i<this.coefficient.length; i++)
+        {
+            for (int j=0; j<input.coefficient.length; j++)
+            {
+                newCoefficient[index] = this.coefficient[i] * input.coefficient[j];
+                newExponent[index] = this.exponents[i] + input.exponents[j];
+                index++;
+            }
+        }
+
+
+
+        ArrayList<Combine> finalPoly = new ArrayList<>();
+        for (int i=0; i<newCoefficient.length; i++)
+        {
+            finalPoly.add(new Combine(newExponent[i], newCoefficient[i]));
+        }
+        Collections.sort(finalPoly, Comparator.comparingInt(c -> c.exp));
+
+
+
+        ArrayList<Combine> mergedPoly = new ArrayList<>();
+        int i=0;
+        if (finalPoly.size() == 0) {
+            return new Polynomial();
+        }
+        int currentExp = finalPoly.get(i).exp;
+        double calculateCoeff = finalPoly.get(i).coef;
+        while(i<finalPoly.size())
+        {
+            currentExp = finalPoly.get(i).exp;
+            calculateCoeff = finalPoly.get(i).coef;
+            i++;
+            while((i<finalPoly.size()) && (currentExp == finalPoly.get(i).exp))
+            {
+                calculateCoeff += finalPoly.get(i).coef;
+                i++;
+            }
+
+            if (calculateCoeff != 0) {
+                mergedPoly.add(new Combine(currentExp, calculateCoeff));
+            }
+        }
+        
+
+        double[] finalCoeff = new double[mergedPoly.size()];
+        int[] finalExp = new int[mergedPoly.size()];
+        for(int n=0; n<mergedPoly.size(); n++)
+        {
+            finalCoeff[n] = mergedPoly.get(n).coef;
+            finalExp[n] = mergedPoly.get(n).exp;
+        }
+
+
+        return new Polynomial(finalCoeff, finalExp);
+
+    }
+
+
+
+    public void saveToFile(String fileName)
+    {
+        StringBuilder newString = new StringBuilder();
+
+        for (int i=0; i<this.coefficient.length; i++)
+        {
+
+            if (this.coefficient[i] == 0)
+            {
+                continue;
+            }
+
+            if (newString.length() > 0 && this.coefficient[i] > 0)
+            {
+                newString.append("+");
+            }
+
+            if (this.exponents[i] != 0)
+            {
+                newString.append(this.coefficient[i]).append("x").append(this.exponents[i]);
+            } else if (this.exponents[i] == 0) {
+                newString.append(this.coefficient[i]);
+            }
+        }
+        
+        if (newString.length() == 0) {
+            newString.append("0");
+        }
+
+        try{
+            FileWriter writer = new FileWriter(fileName);
+            writer.write(newString.toString());
+            writer.close();
+        } catch (IOException e)
+        {
+            e.printStackTrace();
+        }
+
+    }
+
 
 }
