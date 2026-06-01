@@ -18,12 +18,24 @@ public class Polynomial{
     }
 
     public Polynomial(double[] input, int[] exponentInput) {
-        coefficient = new double[input.length];
-        exponents = new int[input.length];
+        int count = 0;
 
         for (int i = 0; i < input.length; i++) {
-            coefficient[i] = input[i];
-            exponents[i] = exponentInput[i];
+            if (input[i] != 0) {
+                count++;
+            }
+        }
+
+        coefficient = new double[count];
+        exponents = new int[count];
+
+        int index = 0;
+        for (int i = 0; i < input.length; i++) {
+            if (input[i] != 0) {
+                coefficient[index] = input[i];
+                exponents[index] = exponentInput[i];
+                index++;
+            }
         }
     }
     
